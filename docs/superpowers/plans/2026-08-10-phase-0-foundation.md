@@ -174,7 +174,7 @@ git mv "logo with  wbg.png" "public/brand/logo-white-bg.png"
 - [ ] **Step 3: Create .env.example**
 
 ```env
-# Postgres connection string. Local dev points at docker-compose's postgres service.
+# Postgres connection string. Local dev points at the native Postgres 17 install.
 DATABASE_URL="postgresql://optima:optima@localhost:5432/optima_apartments"
 
 # Auth.js — generate with: openssl rand -base64 32
@@ -185,9 +185,9 @@ NEXTAUTH_URL="http://localhost:3000"
 RESEND_API_KEY=""
 
 # Redis connection string, used for rate limiting.
-# Local dev: redis://localhost:6379 (docker-compose)
-# Staging/prod: your Upstash TCP connection string (rediss://...)
-REDIS_URL="redis://localhost:6379"
+# Local dev: your dev Upstash TCP connection string (rediss://...)
+# Staging/prod: separate Upstash TCP connection strings, never shared with dev
+REDIS_URL=""
 
 # Sentry error tracking DSN
 SENTRY_DSN=""
@@ -206,45 +206,26 @@ git commit -m "add gitignore rules and env template, move brand assets"
 
 ---
 
-## Task 3: Docker Compose for local Postgres and Redis
+## Task 3: Local Postgres and dev Redis
 
-**Files:**
-- Create: `docker-compose.yml`
+No Docker on this machine. Local Postgres runs on the native PostgreSQL 17 install already present; local Redis uses a dedicated free-tier Upstash database (Redis has no good native Windows build), kept separate from staging/prod Upstash instances so dev traffic never touches real data.
 
-- [ ] **Step 1: Write docker-compose.yml**
+**Files:** none (infra setup, no repo files)
 
-```yaml
-services:
-  postgres:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: optima
-      POSTGRES_PASSWORD: optima
-      POSTGRES_DB: optima_apartments
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
+- [ ] **Step 1: Create the local role and database**
 
-volumes:
-  postgres_data:
-```
-
-- [ ] **Step 2: Verify it starts**
-
-Run: `docker compose up -d`
-Expected: both containers report `Started` or `Healthy`. Run `docker compose ps` to confirm.
-
-- [ ] **Step 3: Commit**
-
+Already done for this machine:
 ```bash
-git add docker-compose.yml
-git commit -m "add docker compose for local postgres and redis"
+psql -U postgres -h localhost -c "CREATE ROLE optima WITH LOGIN PASSWORD 'optima';"
+psql -U postgres -h localhost -c "CREATE DATABASE optima_apartments OWNER optima;"
 ```
+
+Run: `psql -U optima -h localhost -d optima_apartments -c "SELECT current_user;"` (password `optima`)
+Expected: returns `optima`, confirming the role and database are reachable.
+
+- [ ] **Step 2: Create a dev Upstash Redis database**
+
+In the Upstash console, create a new Redis database named something like `optima-dev`. Copy its TCP connection string (starts `rediss://`) into `.env.local` as `REDIS_URL`. This step has no repo file to commit; nothing to check in.
 
 ---
 
@@ -692,7 +673,7 @@ if (process.env.NODE_ENV !== "production") {
 
 - [ ] **Step 4: Run the initial migration**
 
-Ensure Docker Compose is running (`docker compose up -d`) and `.env.local` has `DATABASE_URL` pointing at it.
+Ensure local Postgres is running and `.env.local` has `DATABASE_URL` pointing at it.
 
 Run: `pnpm dlx prisma migrate dev --name init`
 Expected: migration created under `prisma/migrations/`, applies cleanly, `prisma generate` runs automatically.
@@ -3270,7 +3251,7 @@ Note this only works because Playwright's `webServer` runs in the same process t
 
 - [ ] **Step 5: Run the test**
 
-Ensure `.env.local` has a working `RESEND_API_KEY` or temporarily stub `getEmailSender` in test mode; ensure Docker Compose Postgres/Redis are running and migrated.
+Ensure `.env.local` has a working `RESEND_API_KEY` or temporarily stub `getEmailSender` in test mode; ensure local Postgres and dev Redis are reachable and migrated.
 
 Run: `pnpm build && pnpm test:e2e`
 Expected: PASS.
@@ -3305,7 +3286,7 @@ Next.js 15 (App Router), TypeScript, Tailwind CSS, Prisma, PostgreSQL, Auth.js v
 
 1. Install dependencies: `pnpm install`
 2. Copy `.env.example` to `.env.local` and fill in the values. Generate `NEXTAUTH_SECRET` and `FIELD_ENCRYPTION_KEY` with `openssl rand -base64 32`.
-3. Start Postgres and Redis: `docker compose up -d`
+3. Make sure Postgres is running locally with an `optima_apartments` database owned by an `optima` role, and point `REDIS_URL` at a dev Upstash Redis database.
 4. Run migrations: `pnpm db:migrate`
 5. Start the dev server: `pnpm dev`
 6. Visit `http://localhost:3000`
@@ -3366,7 +3347,7 @@ gh pr merge phase-0-foundation --squash
 
 ## Final verification checklist
 
-- [ ] `pnpm dev` runs locally against Docker Compose Postgres/Redis
+- [ ] `pnpm dev` runs locally against native Postgres and dev Upstash Redis
 - [ ] A user can register (choosing a role), verify their email, log in, and land on a role-appropriate dashboard stub
 - [ ] `requireRole` rejects a direct call with the wrong role (covered by unit tests)
 - [ ] CI runs lint, typecheck, unit tests, and the e2e smoke test, and blocks a failing PR
