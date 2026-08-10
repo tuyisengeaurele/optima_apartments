@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Optima Apartments
 
-## Getting Started
+Rental marketplace and payments platform for Rwanda.
 
-First, run the development server:
+## Stack
+
+Next.js 16 (App Router), TypeScript, Tailwind CSS v4, Prisma 7, PostgreSQL, Auth.js v5, Redis.
+
+## Local setup
+
+1. Install dependencies: `pnpm install`
+2. Copy `.env.example` to `.env.local` and fill in the values. Generate `NEXTAUTH_SECRET` and `FIELD_ENCRYPTION_KEY` with `openssl rand -base64 32`.
+3. Make sure PostgreSQL is running locally with an `optima_apartments` database owned by an `optima` role that has `CREATEDB` (Prisma needs it for the shadow database used during migrations):
+   ```sql
+   CREATE ROLE optima WITH LOGIN PASSWORD 'optima' CREATEDB;
+   CREATE DATABASE optima_apartments OWNER optima;
+   ```
+4. Point `REDIS_URL` at a dev Redis database (a free Upstash database works well; use its TCP `rediss://` connection string, not the REST URL/token pair).
+5. Run migrations: `pnpm db:migrate`
+6. Start the dev server: `pnpm dev`
+7. Visit `http://localhost:3000`
+
+## Testing
+
+- Unit tests: `pnpm test`
+- End-to-end tests: `pnpm build && pnpm test:e2e` (spins up a production server; needs a working `RESEND_API_KEY` since the register flow sends a real verification email)
+- Type check: `pnpm typecheck`
+- Lint: `pnpm lint`
+
+## Database
+
+Schema lives in `prisma/schema.prisma`. The generated client outputs to `src/generated/prisma` (gitignored, regenerated via `pnpm db:generate`, also runs automatically on `pnpm install` via the `postinstall` script). Never edit the production database by hand, always go through a migration:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm exec prisma migrate dev --name describe_the_change
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Prisma 7 reads the connection string from `prisma.config.ts`, not from `schema.prisma`, and the app connects through the `@prisma/adapter-pg` driver adapter rather than the classic bundled query engine.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Email
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Transactional email goes through Resend. Without a verified sending domain, `RESEND_FROM_EMAIL` falls back to Resend's shared sandbox sender (`onboarding@resend.dev`), which only works when the recipient is also a Resend test address (`delivered@resend.dev`, or `delivered+anything@resend.dev`). Set `RESEND_FROM_EMAIL` to a real address once a sending domain is verified in the Resend dashboard.
 
-## Learn More
+## Environment variables
 
-To learn more about Next.js, take a look at the following resources:
+See `.env.example` for the full list and what each one is for. Local values go in `.env.local`, which is gitignored. Staging and production values live in Vercel's environment variable settings, never in the repo.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Backup strategy
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Production Postgres runs on Neon, which takes automatic point-in-time-recovery snapshots. Before any manual migration against production, take a manual snapshot from the Neon dashboard first.
