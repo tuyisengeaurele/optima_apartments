@@ -58,6 +58,8 @@ jobs:
 
       - run: pnpm exec prisma migrate deploy
 
+      - run: pnpm db:seed
+
       - run: pnpm test
 
       - run: pnpm exec playwright install --with-deps chromium
