@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 @theme {
   --color-aurelion: #fbe311;
@@ -16,4 +17,62 @@
   --font-display: var(--font-fraunces);
   --font-sans: var(--font-inter);
   --font-mono: var(--font-jetbrains-mono);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+/*
+ * Every shadcn primitive reads these semantic variables, not the raw brand
+ * tokens above. Mapping them here means restyling a component is a matter of
+ * changing values in one place instead of hand-editing every generated file.
+ */
+:root {
+  --background: #fdfbf4; /* ivory */
+  --foreground: #261606; /* bistre */
+  --card: #fdfbf4;
+  --card-foreground: #261606;
+  --popover: #fdfbf4;
+  --popover-foreground: #261606;
+  --primary: #fbe311; /* aurelion */
+  --primary-foreground: #261606;
+  --secondary: #f2ecdc;
+  --secondary-foreground: #261606;
+  --muted: #f2ecdc;
+  --muted-foreground: #6b5b4d; /* stone */
+  --accent: #f2ecdc;
+  --accent-foreground: #261606;
+  --destructive: #b5502d; /* clay-rust */
+  --border: #2616061f;
+  --input: #26160633;
+  --ring: #fbe311;
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
 }
