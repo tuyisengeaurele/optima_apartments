@@ -1,4 +1,13 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { Resend } from "resend";
+
+// `next start` always sets NODE_ENV=production, including under the Playwright
+// webServer used for e2e tests, so we can't gate this on NODE_ENV. Playwright
+// sets ENABLE_TEST_HOOKS explicitly instead. The token is written to a file,
+// not process.env, because the test runner and the Next.js server are
+// separate OS processes that don't share a live environment.
+const TEST_TOKEN_FILE = join(process.cwd(), ".test-verification-token");
 
 interface SendEmailInput {
   to: string;
@@ -18,8 +27,12 @@ class ResendEmailSender implements EmailSender {
   }
 
   async send(input: SendEmailInput): Promise<void> {
+    // Falls back to Resend's shared sandbox sender, which works without a
+    // verified domain. Set RESEND_FROM_EMAIL once optima-apartments.rw (or
+    // whatever domain is used) is verified in the Resend dashboard.
+    const from = process.env.RESEND_FROM_EMAIL ?? "Optima Apartments <onboarding@resend.dev>";
     const { error } = await this.client.emails.send({
-      from: "Optima Apartments <no-reply@optima-apartments.rw>",
+      from,
       to: input.to,
       subject: input.subject,
       html: input.html,
@@ -40,9 +53,9 @@ function getEmailSender(): EmailSender {
 }
 
 export function sendVerificationEmail(to: string, verifyUrl: string): Promise<void> {
-  if (process.env.NODE_ENV !== "production") {
+  if (process.env.ENABLE_TEST_HOOKS === "true") {
     const url = new URL(verifyUrl);
-    process.env.LAST_TEST_VERIFICATION_TOKEN = url.searchParams.get("token") ?? "";
+    writeFileSync(TEST_TOKEN_FILE, url.searchParams.get("token") ?? "");
   }
   return getEmailSender().send({
     to,
