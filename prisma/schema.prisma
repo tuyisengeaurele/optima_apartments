@@ -123,6 +123,19 @@ enum ListingVerificationStatus {
   REJECTED
 }
 
+enum AmenityType {
+  PARKING
+  GENERATOR
+  WATER_TANK
+  BACKUP_WATER
+  SECURITY_GUARD
+  FURNISHED
+  WIFI
+  BALCONY
+  GARDEN
+  ELEVATOR
+}
+
 model Listing {
   id                           String   @id @default(cuid())
   ownerId                      String
@@ -145,15 +158,37 @@ model Listing {
   bedrooms                     Int
   bathrooms                    Int
   furnished                    Boolean  @default(false)
-  amenities                    String[]
-  photos                       String[]
   verificationStatus           ListingVerificationStatus @default(UNVERIFIED)
   createdAt                    DateTime @default(now())
   updatedAt                    DateTime @updatedAt
 
+  photos        ListingPhoto[]
+  amenities     ListingAmenity[]
   visitRequests VisitRequest[]
   leases        Lease[]
   reviews       Review[]
+
+  @@index([districtId, priceRwf])
+  @@index([sectorId, priceRwf])
+  @@index([latitude, longitude])
+}
+
+model ListingPhoto {
+  id        String  @id @default(cuid())
+  listingId String
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  url       String
+  position  Int
+
+  @@index([listingId])
+}
+
+model ListingAmenity {
+  listingId String
+  listing   Listing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  amenity   AmenityType
+
+  @@id([listingId, amenity])
 }
 
 enum VisitRequestStatus {
