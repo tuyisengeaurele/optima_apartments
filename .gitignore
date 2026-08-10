@@ -48,6 +48,7 @@ next-env.d.ts
 # testing
 /test-results/
 /playwright-report/
+.test-verification-token
 
 # prisma
 /src/generated/prisma

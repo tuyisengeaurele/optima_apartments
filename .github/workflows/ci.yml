@@ -31,6 +31,7 @@ jobs:
       NEXTAUTH_SECRET: ci-test-secret-do-not-use-in-production
       NEXTAUTH_URL: http://localhost:3000
       FIELD_ENCRYPTION_KEY: 6NmXvtZBd0OgU3/Niu2Sz/FX+3zKuzewLOoZ90WRdBI=
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
     steps:
       - uses: actions/checkout@v4
 
